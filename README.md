@@ -114,7 +114,7 @@ None of these agents had seen thumbable before. Where they stumbled, we changed 
 
 Then we mended thumbable and ran all 13 again: both false alarms and the 4 needless questions are gone, and it now finds 2 of the 3 it missed. The third is a hint text in a field that is cut off. It still does not measure that.
 
-The automatic tests have a broken and a healthy page for every kind of fault, and pages that only look broken. They pass on a Mac with Python 3.9. They are set up for Windows and Linux too.
+The automatic tests have a broken and a healthy page for every kind of fault, and pages that only look broken. They pass on GitHub's Windows, Mac and Linux machines, with Python 3.9 and with the newest one.
 
 </details>
 
@@ -137,6 +137,7 @@ The automatic tests have a broken and a healthy page for every kind of fault, an
 ## What it does not do
 
 - It is Chrome that acts like a phone. Safari on a real iPhone can differ, above all when the keyboard comes up. Take one look on yours.
+- Your computer may not have the fonts of an iPhone, so words can be a little wider or narrower there. When only that decides whether something fits, it says so and lists it as not sure.
 - It measures. Whether it is beautiful, only you and your agent can see: that is what the pictures are for.
 - It looks at 12 pages at a time. It names the ones it left out, and `--most 40` looks at them too. Tell it about pages that no link leads to.
 - Web pages only. Not for apps from the App Store.
