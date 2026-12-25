@@ -10,6 +10,7 @@ from browser import Browser, Gone, NoPicture, Tab  # noqa: F401 (Browser is used
 
 HERE = Path(__file__).resolve().parent
 PAGE = (HERE / 'page.js').read_text(encoding='utf-8')
+MENUS = 'menus and windows'  # in the list of what nobody has seen
 WORDS = 'document.body.innerText.replace(/\\s+/g," ").slice(0,4000)'
 
 # What Safari on an iPhone leaves for the page. `tall` is the height when the bars of the browser are away: 100vh.
@@ -43,7 +44,7 @@ class Look:
         self.b, self.project, self.say, self.keep, self.session = browser, project, say, keep, session
         self.sizes = sizes or SIZES
         self.contexts = dict(phone=browser.context(), desk=browser.context())
-        self.lock, self.opened, self.pressed, self.unseen, self.blocked, self.sheets = threading.Lock(), set(), {}, [], [], {}
+        self.lock, self.opened, self.pressed, self.unseen, self.missed, self.blocked, self.sheets = threading.Lock(), set(), {}, [], [], [], {}
         self.tw = bool(project.facts()['tailwind'])
         self.wanted = set()  # pictures that the last visit has
         self.absent = {}  # page -> what did not come from another computer in the first visit, so that the two can be compared
@@ -152,12 +153,26 @@ class Look:
         m = tab.js('__thumb.measure(null)', wait=60)
         if not any(m[k] for k in ('wide', 'cut', 'squeezed', 'over', 'covered')): return m
         tab.listen(.35)
-        n, sig = tab.js('__thumb.measure(null)', wait=60), lambda x: (x['key'], x.get('side'), x.get('end'), x.get('other', {}).get('key'))
+        n = tab.js('__thumb.measure(null)', wait=60)
         for k in ('cut', 'squeezed', 'over', 'covered'):
             was = {sig(x) for x in m[k]}
             n[k] = [x for x in n[k] if sig(x) in was]
         if not m['wide']: n['wide'] = []
-        return n
+        return self.letters(tab, n)
+
+    def letters(self, tab, m, what='null'):
+        """Would it be the same with the letters of an iPhone? They may be narrower than the ones that this computer has. What fits then is marked, because here nobody can be sure of it."""
+        if not m or not any(m.get(k) for k in ('wide', 'cut', 'squeezed', 'over')): return m
+        n = tab.js(f'__thumb.again({what})', wait=60)
+        if not n: return m
+        for k in ('cut', 'squeezed', 'over'):
+            still, seen = {sig(x) for x in n[k]}, {sig(x) for x in m[k]}
+            moved = {x.get('by') for x in n[k] if sig(x) not in seen}  # with narrower letters it is another button that is cut off
+            for x in m[k]: x['letters'] = sig(x) not in still and x.get('by') not in moved
+        was, now = ({c['key'] for w in x.get('wide', []) for c in w['causes']} for x in (m, n))
+        for w in m.get('wide', []):
+            for c in w['causes']: c['letters'] = c['key'] not in now and now <= was
+        return m
 
     def add(self, tab, out, f, size, state, cache, look=()):
         """Keep one finding, with the line of code that is behind it. `look` = where to look: (element, properties)."""
@@ -185,21 +200,21 @@ class Look:
                 look = {'grid': [(c['id'], ('grid-template-columns', 'display'))], 'row': [(c['id'], ('flex-wrap', 'width', 'min-width', 'display'))], 'nowrap': [(c['id'], ('white-space',))], 'word': [(c['id'], ('overflow-wrap', 'font-size'))], 'media': [(c['id'], ('width', 'min-width'))],
                         'placed': [(c['id'], ('left', 'right', 'width', 'transform', 'position'))], 'table': [(c['id'], ('min-width', 'width'))], 'code': [(c['id'], ('overflow-x', 'white-space'))]}.get(c['why'], [(c['id'], ('min-width', 'width', 'margin', 'padding'))])
                 if c.get('fix') and c['fix']['css'] == {'min-width': '0'}: look = [(c['fix']['on'], ('min-width',))]  # the line to change is not the line that is too wide
-                f = dict(c, kind='wide', extra=w['extra'], lane=w['lane'], vw=m['w'], sure=c['over'] > 1 or w['extra'] > 1)
+                f = dict(c, kind='wide', extra=w['extra'], lane=w['lane'], vw=m['w'], sure=(c['over'] > 1 or w['extra'] > 1) and not c.get('letters'))
                 self.add(tab, out, f, size, state, cache, look)
         for t in m['cut']:
             if t['pane'] and not (desk and t['key'] in desk['seen']): continue  # a computer does not show it either: it waits for its turn
             f = dict(t, kind='cut', too=not popup and bool(desk) and (t['key'], t['side']) in desk['cut'])
-            f['sure'] = not f['too'] and not t['pane']
+            f['sure'] = not f['too'] and not t['pane'] and not t.get('letters')
             self.add(tab, out, f, size, state, cache, [(t['byId'] if t['byId'] is not None else t['id'], ('height', 'max-height', 'width', 'white-space', 'overflow-x', 'overflow-y') if t['byId'] is not None else ('left', 'right', 'margin', 'width', 'min-width', 'white-space') if t['side'] in ('left', 'right') else ('top', 'bottom', 'height'))])
         for t in m['squeezed']:
             f = dict(t, kind='squeezed', too=not popup and bool(desk) and t['key'] in desk['squeezed'])
-            f['sure'] = not f['too']
+            f['sure'] = not f['too'] and not t.get('letters')
             on = (t['fix'] or {}).get('on', t['id'])
             self.add(tab, out, f, size, state, cache, [(on, ('grid-template-columns', 'flex-wrap', 'display', 'column-count'))])
         for t in m['over']:
             f = dict(t, kind='over', too=not popup and bool(desk) and (t['key'], t['other']['key']) in desk['over'])
-            f['sure'] = not popup and not f['too']
+            f['sure'] = not popup and not f['too'] and not t.get('letters')
             self.add(tab, out, f, size, state, cache, [(t['lid']['id'], ('position',))] if t['lid'] else [(t['id'], ('margin', 'height', 'line-height', 'width')), (t['other']['id'], ('margin', 'height'))])
         for t in m['targets']['small']:
             if t['tight'] or t['tiny']: self.add(tab, out, dict(t, kind='small', size_=t['size']), size, state, cache, [(t['id'], ('height', 'width', 'padding', 'min-height', 'font-size'))])
@@ -360,7 +375,7 @@ class Look:
                 if not got['ids']: continue
                 self.window(tab, out, place, meta, o, i, got)
             except Gone as e:
-                if isinstance(e, NoPicture) and 'menus and windows' not in out['blind']: out['blind'].append('menus and windows')
+                if isinstance(e, NoPicture) and MENUS not in out['blind']: out['blind'].append(MENUS)
                 try: self.go(tab, place, True)
                 except Gone: break
             finally:
@@ -384,7 +399,7 @@ class Look:
                 if not tab.js(f'__thumb.still({ids})'): continue
             w = tab.js(f'__thumb.popup({ids})')
             if not w: continue
-            m = tab.js(f'__thumb.measure({ids},true)', wait=60)
+            m = self.letters(tab, tab.js(f'__thumb.measure({ids},true)', wait=60), f'{ids},true')
             if m and got['floats']:
                 beyond = [t for t in m['cut'] if t['side'] in ('bottom', 'top') and t['by'] != 'x']
                 if w['tall'] > size['h'] - 8 and any(t['fixed'] or t['by'] for t in beyond):  # one thing to say, not ten
@@ -489,7 +504,7 @@ class Look:
         return self.tab('phone'), self.tab('desk')
 
     def tour(self, url, most=12, pages=(), workers=3, press=None, again=(), known=(), more=False):
-        """Every page that can be reached. Returns the pages in the order they were found, and the ones left out. again = the places of the last visit: then only these, and what is new is only named, unless `more` is wanted. known = what could not be opened then."""
+        """Every page that can be reached. Returns the pages in the order they were found, and the ones left out. again = the places of the last visit: then only these, and what is new is only named, unless `more` is wanted. known = what turned out to be no page."""
         origin = urllib.parse.urlparse(url)
         base = f'{origin.scheme}://{origin.netloc}'
         queue, later, seen, kinds, results, failed, busy = [], [], {k: None for k in known}, {}, {}, {}, [0]
@@ -554,6 +569,7 @@ class Look:
                 except (Gone, OSError) as e:
                     failed[label] = str(e)
                     if isinstance(e, NoPicture): self.unseen.append(label)
+                    if isinstance(e, NoPicture) or not settled(str(e)): self.missed.append(place)  # the next visit tries it again
                     try: tabs[0].js('1'); tabs[1].js('1')
                     except (Gone, OSError, TypeError): tabs = None
                 finally:
@@ -563,6 +579,12 @@ class Look:
         for t in threads: t.start(); time.sleep(.02)
         for t in threads: t.join()
         return [results[p['label']] for p in order if p['label'] in results], failed, [p['label'] for p in queue + later]
+
+
+def settled(why): return any(s in why for s in ('nothing changes', 'leads to', 'not there'))  # it is no page of its own, so nobody has to try it again
+
+
+def sig(x): return x['key'], x.get('side'), x.get('end'), x.get('other', {}).get('key')
 
 
 def short(url):

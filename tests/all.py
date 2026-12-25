@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 
 def main():
     began, n = time.time(), max(2, min(4, (os.cpu_count() or 2) // 2))
-    jobs = [('pages', f'{i}/{n}') for i in range(n)] + [('visits.Mending', ''), ('visits.FromTheNet', ''), ('visits.Shop', ''), ('visits.Danger', ''), ('visits.SignIn', ''), ('words', '')]
+    jobs = [('pages', f'{i}/{n}') for i in range(n)] + [('visits.Mending', ''), ('visits.FromTheNet', ''), ('visits.Letters', ''), ('visits.Unseen', ''), ('visits.Shop', ''), ('visits.Danger', ''), ('visits.SignIn', ''), ('words', '')]
     def run(job):  # as many at once as this computer has cores
         name, part = job
         p = subprocess.run([sys.executable, '-W', 'ignore::ResourceWarning', '-m', 'unittest', f'test_{name}'], cwd=HERE, env={**os.environ, 'PART': part or '0/1', 'PYTHONIOENCODING': 'utf-8'}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

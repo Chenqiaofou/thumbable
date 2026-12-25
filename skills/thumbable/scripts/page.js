@@ -563,6 +563,42 @@ O.away = i => { const r = O.els[i].getBoundingClientRect(); return [[W() - 2, H(
 O.isShown = i => { const e = O.els[i]; return !!e && e.isConnected && shown(e); };
 
 // ---------------------------------------------------------------- everything on one screen size
+// An iPhone has other fonts than this computer, so a word may be wider here than there. How wide a letter of SAMPLE is on an iPhone, in em: normal and bold.
+const SAMPLE = 'The orders of this week are ready to be sent, and 12 new ones came in today.';
+const SF = [[12, .478, .506], [16, .458, .486], [20, .441, .47], [28, .429, .464], [40, .425, .46], [80, .415, .451]];  // the larger, the closer together
+const FACES = [[/^(system-ui|-apple-system|blinkmacsystemfont|ui-sans-serif|sf pro( text| display)?)$/], [/^(helvetica( neue)?|arial|sans-serif)$/, .453, .482], [/^(times( new roman)?|serif)$/, .404, .427], [/^georgia$/, .441, .512], [/^verdana$/, .519, .575], [/^trebuchet ms$/, .46, .482], [/^pingfang (sc|tc|hk)$/, .478, .49], [/^(courier( new)?|menlo|monospace|ui-monospace|sf mono)$/, .601, .601]];
+const UNKNOWN = /^(avenir|palatino|futura|gill sans|didot|baskerville|optima|american typewriter|copperplate|charter|cochin|hoefler|marker felt|noteworthy|papyrus|snell|zapfino|bradley|chalk|rockwell|impact|hiragino|heiti|songti|kaiti|apple |new york|kohinoor|arial (hebrew|rounded)|bodoni|savoye|party|dm sans$|ui-|cursive$|fantasy$|math$|emoji$|fangsong$)/;  // an iPhone has these as well, but nobody has measured them
+function there(family, weight, px, sent) {  // null: nobody knows, or it comes with the page and is the same everywhere
+  for (const n of family.split(',').map(n => n.trim().replace(/^["']|["']$/g, '').toLowerCase())) {
+    if (sent.has(n) || UNKNOWN.test(n)) return null;
+    const f = FACES.find(([r]) => r.test(n));
+    if (f && f[1]) return weight >= 600 ? f[2] : f[1];
+    if (f) { const i = Math.max(1, SF.findIndex(s => s[0] >= px)), [a, b] = px >= 80 ? [SF[5], SF[5]] : [SF[i - 1], SF[i]], t = a === b ? 0 : Math.max(0, (px - a[0]) / (b[0] - a[0])), at = k => a[k] + (b[k] - a[k]) * t; return at(1) + (at(2) - at(1)) * (weight - 400) / 300; }
+  }
+  return weight >= 600 ? .427 : .404;  // Times, when it has none of them
+}
+function letters(from) {  // how wide the letters are here, compared with an iPhone, and what makes them as narrow as there
+  const probe = document.createElement('thumb-letters'), sent = new Set([...document.fonts].map(f => f.family.replace(/["']/g, '').toLowerCase())), seen = new Map(), out = [];
+  let all = 0, sum = 0, narrower = false;
+  probe.textContent = SAMPLE; document.documentElement.append(probe);
+  try {
+    for (const top of from || [document.body]) for (const el of walk(top)) {
+      const t = words(own(el).map(n => n.data).join(' ')); if (!t) continue;
+      const s = css(el), px = parseFloat(s.fontSize), k = [s.fontFamily, s.fontWeight, px].join('|');
+      if (!seen.has(k)) {
+        const far = px > 1 ? there(s.fontFamily, +s.fontWeight, px, sent) : null;
+        probe.style.cssText = `all:initial;position:absolute;visibility:hidden;white-space:nowrap;font:${s.fontWeight} ${px}px ${s.fontFamily}`;
+        seen.set(k, far && [probe.getBoundingClientRect().width / SAMPLE.length, far * px]);
+      }
+      const got = seen.get(k), part = t.replace(/[\u2e80-\uffef]|\p{Extended_Pictographic}/gu, '').length / t.length;  // Chinese is as wide everywhere
+      const less = got && got[1] < got[0] * .985 ? (got[1] * .98 - got[0]) * part : 0;
+      all += t.length; sum += t.length * (got ? 1 + (got[0] / got[1] - 1) * part : 1); narrower = narrower || less < 0;
+      out.push([el, {'letter-spacing': (parseFloat(s.letterSpacing) || 0) + less + 'px'}]);
+    }
+  } finally { probe.remove(); }
+  return {wider: all ? sum / all : 1, narrow: narrower ? out : null};
+}
+O.again = (roots, popup) => { const {narrow} = letters(roots && roots.map(i => O.els[i]).filter(e => e && e.isConnected)); return narrow ? trying(narrow, () => O.measure(roots, popup)) : null; };  // null: the letters are no wider here
 O.measure = (roots, popup) => {
   const from = roots ? roots.map(i => O.els[i]).filter(e => e && e.isConnected && visible(e)) : null;
   if (from && !from.length) return null;
@@ -709,7 +745,7 @@ O.links = () => { const out = new Map(); for (const a of document.querySelectorA
 // "New chat" in the bar at the side is no page: it makes something. If it opens something, it is tapped later, when nothing can be changed
 const MAKES = /^\W*(new|create|add|compose|start|sync|refresh|import|export|invite|join|follow|like|vote|accept|generate)\b|^[^\p{L}]*(新建|新增|新对话|新聊天|新会话|添加|创建|开始|同步|刷新|导入|导出|邀请|加入|点赞|生成)/iu;
 O.tabs = () => { const out = []; for (const el of document.querySelectorAll('nav button,aside button,[role=tablist] [role=tab],[role=navigation] button,header button,[class*=sidebar i] button,[class*=tabs i] button')) { const s = label(el); if (shown(el) && !off(el) && s && s.length < 28 && !risky(el) && !MAKES.test(s) && !(el.form && el.type === 'submit') && !el.hasAttribute('aria-haspopup') && !el.hasAttribute('aria-expanded') && el.getAttribute('aria-selected') !== 'true' && !/\b(dark|light|theme|menu|search)\b|深色|主题|菜单|搜索/i.test(s) && !(OPENS.test(s) && !el.closest('nav,aside,[role=tablist],[role=navigation]'))) out.push({id: id(el), key: path(el), label: s}); } return out.slice(0, 12); };
-O.facts = () => ({words: words(document.body ? document.body.innerText : '').length, password: !!document.querySelector('input[type=password]'), fields: document.querySelectorAll('input:not([type=hidden]),select,textarea').length, meta: O.meta(), shell: !!document.querySelector('#root,#app,#__next,[data-reactroot]')});
+O.facts = () => ({words: words(document.body ? document.body.innerText : '').length, password: !!document.querySelector('input[type=password]'), fields: document.querySelectorAll('input:not([type=hidden]),select,textarea').length, letters: Math.round(letters().wider * 100), meta: O.meta(), shell: !!document.querySelector('#root,#app,#__next,[data-reactroot]')});
 O.about = i => {  // where this element comes from, when the framework tells
   const el = O.els[i], out = {cls: cls(el), text: words(own(el).map(n => n.data).join(' ')).slice(0, 80), id: el.id, tag: el.localName, inline: el.getAttribute('style') || '', aria: el.getAttribute('aria-label') || el.getAttribute('alt') || el.getAttribute('placeholder') || '', around: []};
   for (let e = up(el), n = 0; e && e !== document.body && n < 10; e = up(e), n++) if (e.id || cls(e)) out.around.push({tag: e.localName, id: e.id, cls: cls(e), name: name(e)});

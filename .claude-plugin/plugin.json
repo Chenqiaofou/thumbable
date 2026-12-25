@@ -1,6 +1,6 @@
 {
   "name": "thumbable",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Makes your web app work on phones: it opens every page in a real browser on four phone screens, measures what a finger cannot use, names the line, and looks again after the fix.",
   "author": { "name": "Chenqiaofou", "url": "https://github.com/Chenqiaofou" },
   "homepage": "https://github.com/Chenqiaofou/thumbable",

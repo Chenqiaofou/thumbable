@@ -31,9 +31,10 @@ import hints
 import report
 import source
 import visit
+from visit import MENUS
 from browser import Browser, Gone, NoPicture, NotSeen, Tab
 
-VERSION = '0.1.0'
+VERSION = '0.1.1'
 PORTS = (5173, 3000, 8080, 4321, 8000, 4200, 5000, 3001, 5174, 1234, 8888, 4173, 1313, 9000)
 
 
@@ -134,19 +135,29 @@ def compare(before, now):
 
 
 def join(before, now, store):
-    """Pages that the first visit did not see. From now on they belong to it, so every later visit looks at them again."""
-    known, extra = {r['label'] for r in before['results']}, []
+    """What the first visit did not see: whole pages, or their menus. From now on it belongs to it, so every later visit looks at it again, and nothing in it counts as broken by the repair."""
+    known, extra = {r['label']: r for r in before['results']}, []
 
     def keep(name):
-        if name: shutil.copyfile(store / name, store / f'before-{len(before["results"])}-{name}')  # the next visit throws the pictures of this one away
-        return name and f'before-{len(before["results"])}-{name}'
-    for r in json.loads(json.dumps([r for r in now['results'] if r['label'] not in known])):
-        for pic in r['phone']['shots'].values(): pic.update({k: keep(pic[k]) for k in ('page', 'bars') if pic.get(k)})
-        if r['desk'].get('shot'): r['desk']['shot'] = keep(r['desk']['shot'])
+        new = f'before-{sum(1 for _ in store.glob("before-*"))}-{name}'
+        shutil.copyfile(store / name, store / new)  # the next visit throws the pictures of this one away
+        return new
+    for r in json.loads(json.dumps(now['results'])):
+        old, phone = known.get(r['label']), r['phone']
+        if old and (MENUS not in old['phone']['blind'] or MENUS in phone['blind']): continue
+        shots = {k: pic for k, pic in phone['shots'].items() if not old or not k.endswith('|page')}
+        for pic in shots.values(): pic.update({k: keep(pic[k]) for k in ('page', 'bars') if pic.get(k)})
         extra.append(r)
-    if not extra: return
-    before['results'] += extra
-    before['problems'] = hints.gather(before['results'])
+        if old:
+            old['phone']['found'] += [f for f in phone['found'] if f['state'] != 'page']
+            old['phone'].update(popups=phone['popups'], shots={**old['phone']['shots'], **shots}, blind=[b for b in old['phone']['blind'] if b != MENUS])
+            continue
+        if r['desk'].get('shot'): r['desk']['shot'] = keep(r['desk']['shot'])
+        before['results'].append(r)
+    if extra: before['problems'] = hints.gather(before['results'])
+    seen = {r['label'] for r in before['results']}
+    before['failed'] = sorted({*before['failed'], *now['failed']} - seen)
+    before['missed'] = [p for k, p in {p['label']: p for p in before['missed'] + now['missed']}.items() if k not in seen and k not in before['failed']]  # nobody has seen these yet
 
 
 def find(page, f):
@@ -259,17 +270,17 @@ def look(a):
             start = how_to_start(project)
             return stop(f'{url} is another app: {other}. This folder is {hints.shown(project.root)}. Nothing was looked at.', f'Start the app of this folder in the background{": " + start if start else ""}. If its port is taken, it takes another one: use the address that it prints.', 'If this is the right app after all, say where its code is: --project FOLDER')
         if not words: return stop(f'{url} opens, but there is nothing on the page.', *([f'The page says: {hints.quote(s, 200)}' for s in said] or ['Is this the right address? Does the app need something else that is running, such as its API?']))
-        again = [r['phone']['place'] for r in before['results']] if before and not a.pages else []
+        again = [r['phone']['place'] for r in before['results']] + before['missed'] if before and not a.pages else []
         if before: v.absent = {r['label']: r['desk']['missing'] for r in before['results'] if r['desk'].get('missing')}
         if before: v.wanted = {(r['label'], *k.split('|', 1)) for r in before['results'] for k in r['phone']['shots']}
-        results, failed, rest = v.tour(url, max(a.most or 12, len(again)), [p for p in (a.pages or '').split(',') if p], a.workers, a.press, again, before.get('failed', []) if again else [], bool(a.most) and a.most > len(again))
+        results, failed, rest = v.tour(url, max(a.most or 12, len(again)), [p for p in (a.pages or '').split(',') if p], a.workers, a.press, again, before['failed'] if again else [], bool(a.most) and a.most > len(again))
         if not results and v.unseen: return only_code(project, 'the pages open, but the browser gives no picture of them', facts)
         if not results: return stop('No page could be looked at.', *[f'  {k}: {w}' for k, w in failed.items()])
         for r in results + (before['results'] if before else []): r['phone']['found'] = [f for f in r['phone']['found'] if (f['kind'], f['tag'], f['cls'], f['says']) not in leave]
         if before and leave: before['problems'] = hints.gather(before['results'])  # else it would count as mended
         problems = hints.gather(results)
-        state = dict(version=VERSION, url=url, when=time.strftime('%Y-%m-%d %H:%M'), problems=problems, results=results, failed=list(failed), leave=[list(x) for x in leave])
-        if before: join(before, state, store); before['failed'] = sorted({*before.get('failed', []), *failed} - {r['label'] for r in before['results']})
+        state = dict(version=VERSION, url=url, when=time.strftime('%Y-%m-%d %H:%M'), problems=problems, results=results, failed=[k for k, w in failed.items() if visit.settled(w)], missed=v.missed, leave=[list(x) for x in leave])
+        if before: join(before, state, store)
         diff = compare(before, state) if before else None
         sheet = folder / 'phones.png'
         t = None
@@ -280,7 +291,7 @@ def look(a):
             before['leave'] = state['leave']
             (store / 'now.json').write_text(json.dumps(state), encoding='utf-8')
         (store / 'before.json').write_text(json.dumps(before or state), encoding='utf-8')
-    return tell(a, project, facts, state, diff, dict(sheet=sheet if seen else None, page=folder / 'before-after.html' if made else None, failed={k: w for k, w in failed.items() if k not in v.unseen}, blind=v.unseen + [f'{r["label"]} ({"; ".join(r["phone"]["blind"])})' for r in results if r['phone']['blind']], rest=rest, tried=len(results) + len(failed), blocked=v.blocked, seconds=time.time() - began, before=before, url=url, left=len(leave), password=password))
+    return tell(a, project, facts, state, diff, dict(sheet=sheet if seen else None, page=folder / 'before-after.html' if made else None, failed={k: w for k, w in failed.items() if k not in v.unseen}, blind=v.unseen + [f'{r["label"]} ({"; ".join(r["phone"]["blind"])})' for r in results if r['phone']['blind']], rest=rest + [p['label'] for p in (before or state)['missed'] if p['label'] not in failed], tried=len(results) + len(failed), blocked=v.blocked, seconds=time.time() - began, before=before, url=url, left=len(leave), password=password))
 
 
 def tell(a, project, facts, state, diff, x):
@@ -324,8 +335,10 @@ def tell(a, project, facts, state, diff, x):
     if small:
         some = sorted(small.values(), key=lambda t: t['size'][0] * t['size'][1])
         print(f'\nNothing to do: {many(len(some), "thing")} to tap {"is" if len(some) == 1 else "are"} below the 44 px that Apple asks for, but a finger can hit {"it" if len(some) == 1 else "them"}: ' + ', '.join(f'{hints.quote(t["says"], 24)} ({t["size"][0]} x {t["size"][1]})' for t in some[:3]) + (f' and {len(some) - 3} more' if len(some) > 3 else '') + '.')
+    other = sum(r['phone']['facts'].get('letters', 100) for r in results) / len(results) - 100
+    if abs(other) >= 3: print(f'This computer does not have all the fonts of an iPhone: its letters are about {abs(other):.0f}% {"wider" if other > 0 else "narrower"}. What only just fits here may not fit there, or the other way round.')
     if x['left']: print(f'Left alone, because you said so: {x["left"]}.')
-    real = {k: w for k, w in x['failed'].items() if 'nothing changes' not in w and 'leads to' not in w and 'not there' not in w}
+    real = {k: w for k, w in x['failed'].items() if not visit.settled(w)}
     if real: print('Not opened: ' + '; '.join(f'{k} ({w[:80]})' for k, w in list(real.items())[:5]))
     if x['blind']: print(f'NOT SEEN: {"; ".join(x["blind"][:8])}. The browser gave no picture of it, so nothing is said about it. Look again when the computer is less busy, or open it yourself.')
     links = [p for p in x['rest'] if ' > ' not in p]  # the others are buttons, and have no address
@@ -339,6 +352,7 @@ def tell(a, project, facts, state, diff, x):
     elif sure: print(hints.next_step((f'open {sheet} (the numbers are the ones above), then ' if sheet else '') + 'mend the causes, first the ones that many pages share, and look again. It compares with this visit', again))
     else:
         print(hints.next_step((f'open {sheet} and look at every phone yourself. ' if sheet else '') + ('Then tell the user what was fixed, and give them ' + hints.shown(x['page']) + ' to open with a double click: two phones, before and after' if x['page'] else 'Nothing was measured that does not work. Tell the user so')))
+        if real: print('  Some pages did not open, so nobody knows how they look: say which.')
         print('  This was Chrome acting as a phone. The keyboard, and how it feels, only a real phone shows: say so.')
     if sheet: print('If you cannot see pictures, go by the list, and tell the user that nobody has looked at the result.')
     return done

@@ -167,6 +167,10 @@ def title(p):
 
 def measured(p):
     """What was measured, in one line."""
+    return told(p) + ('. With the narrower letters of an iPhone it just fits: this computer has not the same font' if p['found'][0].get('letters') else '')
+
+
+def told(p):
     f, k = p['found'][0], p['kind']
     if k == 'viewport': return f'<meta name="viewport"> is {quote(f["content"], 80)}' if f['content'] else 'there is no <meta name="viewport">'
     if k == 'wide':

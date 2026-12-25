@@ -201,6 +201,72 @@ class FromTheNet(Folder):
         self.assertIn('On a COMPUTER', self.visits(True))
 
 
+class Unseen(Folder):
+    """What the first visit could not see is tried again every time, and named until somebody has seen it."""
+
+    def test_pages(self):
+        page = lambda n, more='': HEAD + f'<main><h1>{n}</h1>{more}</main></body></html>'
+        bar, row = '<div style="width:600px">Twelve orders are open</div>', 'style="display:block;padding:12px 0"'
+        pages = {'/': page('Home', f'<a href="/a" {row}>Alpha page</a><a href="/b" {row}>Beta page</a><a href="/old" {row}>Old home</a>'), '/a': page('A', bar), '/b': page('B', bar), '/old': '<!doctype html><script>location.replace("/")</script>'}
+        why, scan = {'/a': browser.NoPicture('no picture'), '/b': browser.Gone('it takes too long')}, visit.Look.scan
+
+        def ill(look, tab, place, *more):
+            if place['label'] in why: raise why[place['label']]
+            return scan(look, tab, place, *more)
+        with app(pages) as (url, asked), mock.patch.object(visit.Look, 'scan', ill):
+            look = lambda *more: (asked.clear(), run('look', url, '--project', self.at, *more)[1])[1]
+            for n in range(2):
+                said = look()
+                self.assertIn('NOT SEEN: /a.', said)
+                self.assertIn('Not opened: /b (it takes too long)', said)
+                self.assertIn('do not tell the user that it is done', said)
+                self.assertTrue('GET /a' in asked and 'GET /b' in asked, asked)
+            self.assertNotIn('GET /old', asked)  # this one only leads to another page
+            self.assertRegex(look('--pages', '/'), r'Not looked at yet: (/a, /b|/b, /a)\.')
+            del why['/a']
+            said = look()
+            self.assertNotIn('NOT SEEN', said)
+            self.assertIn('Not opened: /b', said)
+            self.assertIn('0 fixed, 1 left, 0 new', said)  # it was there before, only nobody had seen it
+            why.clear()
+            for n in range(2):
+                said = look()
+                self.assertIn('Opened 3 pages', said)
+                self.assertNotIn('Not opened', said)
+                self.assertRegex(said, 'on (/a, /b|/b, /a) ')
+
+    def test_a_window(self):
+        """The page was seen, but not what its button opens."""
+        self.put('index.html', HEAD + '''<main><h1>Orders</h1><button aria-haspopup="dialog" onclick="w.hidden=false">Filter</button></main>
+<div id="w" role="dialog" hidden style="position:fixed;inset:80px 20px auto;background:#fff;border:1px solid"><input class="find" aria-label="Name"><button onclick="w.hidden=true">Close</button></div></body></html>''')
+        self.put('app.css', BASE + '.find{font-size:13px}')
+        with mock.patch.object(visit.Look, 'window', side_effect=browser.NoPicture('no picture')): code, said = self.look()
+        self.assertEqual(code, 3, said)
+        self.assertIn('NOT SEEN: / (menus and windows)', said)
+        code, said = self.look()
+        self.assertIn('0 fixed, 1 left, 0 new', said)
+        self.put('app.css', BASE + '.find{font-size:16px}')
+        code, said = self.look()
+        self.assertIn('1 fixed, 0 left, 0 new', said)
+
+
+class Letters(Folder):
+    """A font that an iPhone does not have: there the letters are narrower. What fits then is not sure, and nothing else is let off."""
+
+    def test_letters(self):
+        word = lambda name, font, much, more='': HEAD + f'''<main><h1 class="{name}">Deliveries</h1></main><style>{more}h1{{margin:0;font-weight:400;font-family:{font}}}</style><script>
+const h=document.querySelector('h1'),fit=()=>{{h.style.fontSize='40px';const r=document.createRange();r.selectNodeContents(h);h.style.fontSize=40*(document.documentElement.clientWidth-16)*{much}/r.getBoundingClientRect().width+'px'}};fit();addEventListener('resize',fit)</script></body></html>'''
+        wide = '"Arial Black","DejaVu Sans",system-ui'  # Windows and Mac have the first one, Linux the second
+        self.put('app.css', BASE); self.put('index.html', word('just', wide, 1.05))
+        self.put('much.html', word('much', wide, 1.7)); self.put('same.html', word('same', 'Arial', 1.05))
+        self.put('sent.html', word('sent', 'Beans,system-ui', 1.05, "@font-face{font-family:Beans;src:local('Arial Black'),local('DejaVu Sans')}"))
+        code, said = self.look('--pages', '/much.html,/same.html,/sent.html')
+        sure, _, maybe = said.partition('Not sure, look at it yourself:')
+        self.assertEqual([w for w in ('just', 'much', 'same', 'sent') if f'<h1.{w}> ends' in sure], ['much', 'same', 'sent'], said)
+        self.assertRegex(maybe, '<h1.just> ends .*With the narrower letters of an iPhone it just fits')
+        self.assertRegex(maybe, 'This computer does not have all the fonts of an iPhone: its letters are about [0-9]+% wider')
+
+
 class Shop(Folder):
     """A small app with six things that are wrong at once, and the same one after the advice was followed word by word."""
 

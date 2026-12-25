@@ -4,7 +4,7 @@ description: Make a web app work on phones. A script opens every page in a real 
 license: MIT
 compatibility: Python 3.9 or newer, standard library only. Chrome, Chromium or Edge to look at the pages.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # thumbable
