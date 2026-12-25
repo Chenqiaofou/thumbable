@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>Orders</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+  <header class="top"><b>Beanline</b><nav><a href="#a">Orders</a><a href="#b">Stock</a><a href="#c">People</a></nav></header>
+  <main>
+    <h1>Orders this week</h1>
+    <div class="actions"><button>Export</button><button>Import list</button><button>New order</button><button>Print labels</button><button>Archive old</button></div>
+    <input class="find" placeholder="Search orders">
+    <table class="orders"><tr><th>Number</th><th>Customer</th><th>Coffee</th><th>Weight</th><th>Roasted</th><th>Sent on</th></tr><tr><td>1042</td><td>Hanna Lindqvist</td><td>Ethiopia Guji natural</td><td>250 g</td><td>12 May</td><td>14 May</td></tr></table>
+    <ul class="rows"><li>Table twelve <span class="tools"><button aria-label="Edit">✎</button><button aria-label="Remove">×</button></span></li><li>Table four <span class="tools"><button aria-label="Edit">✎</button><button aria-label="Remove">×</button></span></li></ul>
+    <button id="add" aria-haspopup="dialog" onclick="document.querySelector('.modal').hidden=false">Add coffee</button>
+  </main>
+  <footer class="tabs"><button>Home</button><button>Orders</button><button>Me</button></footer>
+</div>
+<div class="modal" hidden><div class="panel"><h2>Add coffee</h2><label>Name<input></label><label>Origin<input></label><label>Weight<input></label><label>Price<input></label><label>Notes<textarea rows="6"></textarea></label><label>Roasted<input></label><label>Supplier<input></label><button onclick="document.querySelector('.modal').hidden=true">Cancel</button><button class="save">Save</button></div></div>
+</body>
+</html>

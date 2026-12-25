@@ -1,0 +1,13 @@
+{
+  "name": "thumbable",
+  "description": "Makes your web app work on phones.",
+  "owner": { "name": "Chenqiaofou" },
+  "plugins": [
+    {
+      "name": "thumbable",
+      "version": "0.1.0",
+      "source": "./",
+      "description": "Say one sentence. A script finds what a finger cannot use, your agent mends it, and the script looks again."
+    }
+  ]
+}

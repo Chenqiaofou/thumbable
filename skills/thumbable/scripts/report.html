@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>On phones, before and after</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--soft:#6e6e73;--line:#0000001a;--accent:#0071e3;--pill:#0000000d;--on:#fff;--bad:#d70015;--good:#248a3d}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--soft:#a1a1a6;--line:#ffffff24;--accent:#2997ff;--pill:#ffffff1a;--on:#48484a;--bad:#ff6961;--good:#30d158}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+main{max-width:1180px;margin:0 auto;padding:64px 24px 96px}h1{font-size:clamp(32px,5vw,52px);line-height:1.08;letter-spacing:-.022em;font-weight:700;margin:0 0 10px;text-align:center;text-wrap:balance}
+.sum{text-align:center;color:var(--soft);margin:0 0 34px;font-size:19px;text-wrap:balance}.sum b{color:var(--text);font-weight:600}
+button{font:inherit;color:inherit}button:focus-visible,.roll:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.seg{display:flex;gap:2px;background:var(--pill);border-radius:12px;padding:3px;max-width:100%;overflow-x:auto;scrollbar-width:none}.seg button{font-size:15px;border:0;background:none;padding:0 16px;min-height:44px;border-radius:10px;cursor:pointer;white-space:nowrap;transition:background .2s}.seg button[aria-pressed=true]{background:var(--on);box-shadow:0 1px 4px #0002;font-weight:600}
+.bar{display:flex;gap:12px;align-items:center;justify-content:center;margin:0 0 26px;flex-wrap:wrap}.lang{position:absolute;top:12px;left:12px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:44px;align-items:start}
+.pair{display:flex;gap:28px;justify-content:center;align-items:flex-start}.pair.flat{flex-direction:column;align-items:center}
+figure{margin:0}figcaption{text-align:center;font-weight:600;font-size:15px;margin:0 0 12px}figcaption::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:var(--bad);vertical-align:1px}.now figcaption::before{background:var(--good)}
+.phone{background:#1d1d1f;padding:calc(var(--k)*11px);border-radius:calc(var(--k)*62px);box-shadow:0 0 0 1px #0003,0 0 0 calc(var(--k)*3px) #48484a,0 24px 60px #0003}
+.screen{position:relative;overflow:hidden;border-radius:calc(var(--k)*51px);background:#fff;display:flex;flex-direction:column}
+.status{height:calc(var(--k)*47px);display:flex;justify-content:space-between;align-items:center;padding:0 calc(var(--k)*30px);font:600 calc(var(--k)*16px)/1 -apple-system,"Segoe UI",sans-serif;color:#000;flex:none;position:relative}
+.status::after{content:"";position:absolute;left:50%;top:calc(var(--k)*11px);width:calc(var(--k)*110px);height:calc(var(--k)*30px);margin-left:calc(var(--k)*-55px);border-radius:99px;background:#000}.status i{width:calc(var(--k)*24px);height:calc(var(--k)*12px);border-radius:calc(var(--k)*3.5px);background:currentColor;opacity:.9}
+.view{position:relative;overflow:hidden;flex:none}.roll{position:absolute;inset:0;overflow:auto;scrollbar-width:none;cursor:grab;overscroll-behavior:contain;touch-action:pan-x pan-y}.roll::-webkit-scrollbar{display:none}.roll.held{cursor:grabbing}.long{position:relative;user-select:none;-webkit-user-select:none}.long>img,.view>img{display:block;pointer-events:none;-webkit-user-drag:none}.view>img{position:absolute;left:0;top:0}
+.void{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(45deg,#ff3b301f 0 8px,transparent 8px 16px);border-left:1.5px dashed #ff3b30b0;pointer-events:none}
+.url{flex:none;height:calc(var(--k)*133px);background:#f6f6f8f2;border-top:1px solid #0002;padding:calc(var(--k)*9px) calc(var(--k)*14px);position:relative}.url b{display:grid;place-items:center;height:calc(var(--k)*46px);border-radius:calc(var(--k)*14px);background:#fff;box-shadow:0 1px 5px #0002;color:#1d1d1f;font:400 calc(var(--k)*16px)/1 -apple-system,"Segoe UI",sans-serif}.url::after{content:"";position:absolute;left:50%;bottom:calc(var(--k)*8px);width:calc(var(--k)*138px);margin-left:calc(var(--k)*-69px);height:calc(var(--k)*5px);border-radius:9px;background:#000}
+.url span{display:flex;justify-content:space-between;padding:calc(var(--k)*15px) calc(var(--k)*8px) 0}.url span svg{width:calc(var(--k)*22px);height:calc(var(--k)*22px);fill:none;stroke:#0a7aff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.flat .status,.flat .url span,.flat .url::after{display:none}.flat .url{order:-1;height:calc(var(--k)*48px);border:0;border-bottom:1px solid #0002;padding:calc(var(--k)*6px) calc(var(--k)*200px)}.flat .url b{height:calc(var(--k)*36px)}.flat .screen{padding:0 calc(var(--k)*47px)}
+.mark{position:absolute;border:2px solid #ff3b30;border-radius:8px;box-shadow:0 0 0 3px #ff3b3033;pointer-events:none;transition:box-shadow .2s}.mark i{position:absolute;left:-9px;top:-11px;min-width:21px;height:21px;border-radius:11px;background:#ff3b30;color:#fff;font:600 12px/21px -apple-system,"Segoe UI",sans-serif;text-align:center;padding:0 5px}.mark.on{box-shadow:0 0 0 7px #ff3b3040}.mark.ok{border-color:#34c759;box-shadow:0 0 0 6px #34c75933}
+.note{color:var(--soft);font-size:15px;margin:20px 2px 0;text-align:center}h2{font-size:24px;letter-spacing:-.015em;margin:0 0 14px;font-weight:700}h2+.none{color:var(--soft)}.side h2:not(:first-child){margin-top:34px}
+.list{display:grid;gap:10px;margin:0;padding:0;list-style:none}.list button{width:100%;text-align:left;border:0;background:var(--card);border-radius:16px;padding:14px 16px;min-height:60px;cursor:pointer;box-shadow:0 0 0 1px var(--line);display:grid;grid-template-columns:auto 1fr;gap:2px 12px;transition:box-shadow .2s}.list button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--accent)}.list i{font:600 13px/24px -apple-system,"Segoe UI",sans-serif;min-width:24px;height:24px;border-radius:12px;background:var(--good);color:#fff;text-align:center;padding:0 6px;grid-row:span 2}.list.left i{background:var(--bad)}@media (prefers-color-scheme:dark){.list i{color:#000}}.list b{font-weight:600;font-size:15.5px;line-height:1.35;overflow-wrap:anywhere}.list small{color:var(--soft);font-size:13.5px}
+.desk{margin-top:72px}.desk .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}.desk .pic{border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 12px 34px #0000001f;background:var(--card);aspect-ratio:16/10}.desk img{width:100%;display:block}.desk p{color:var(--soft);margin:-6px 0 18px}.desk .bar{justify-content:flex-start;margin-bottom:18px}
+@media (max-width:1000px){.work{grid-template-columns:minmax(0,1fr);gap:40px}.list{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}}
+@media (max-width:640px){main{padding:76px 14px 64px}.pair{gap:12px}.desk .two{gap:10px}.bar{justify-content:flex-start}}
+</style></head><body><div class="seg lang" role="group" aria-label="Language"></div>
+<main><h1></h1><p class="sum"></p><div class="bar"><div class="seg pages" role="group"></div><div class="seg sizes" role="group"></div></div>
+<div class="work"><div><div class="pair"></div><p class="note"></p></div><div class="side"></div></div><section class="desk"></section></main>
+<script>
+const D = /*DATA*/null;
+const T = {
+en: {title: n => n ? 'Fixed for phones' : 'On phones', sum: (f, l) => `<b>${f}</b> fixed${l ? `, <b>${l}</b> left` : ', nothing left'}`, same: 'On a computer it looks the same as before.', other: 'On a computer something changed as well.', before: 'Before', now: 'Now', usual: 'Usual phone', small: 'Small', large: 'Large', sideways: 'Sideways', fixed: 'What was wrong', left: 'Still to do', none: 'Nothing.', drag: 'Scroll or drag inside the phones. Pick a line to go there.', desk: 'On a computer', gone: 'It is no longer there', mouse: 'You need a mouse to see it', every: 'every phone', note: 'Pictures from Chrome acting as a phone, not from a real one.'},
+zh: {title: n => n ? '手机上修好了' : '在手机上', sum: (f, l) => `修好了 <b>${f}</b> 处${l ? `，还剩 <b>${l}</b> 处` : '，没有剩下的'}`, same: '电脑上和原来一样。', other: '电脑上也有地方变了。', before: '原来', now: '现在', usual: '普通手机', small: '小手机', large: '大手机', sideways: '横着拿', fixed: '原来的毛病', left: '还没修好的', none: '没有。', drag: '手机里的画面可以滑动、拖动。点一条毛病，就跳到那里。', desk: '在电脑上', gone: '这样东西已经不在了', mouse: '要用鼠标才看得到', every: '所有手机', note: '画面来自 Chrome 模拟的手机，不是真手机。'}};
+let lang = /^zh/i.test(navigator.language) ? 'zh' : 'en', view = 0, card = null, deskAt = 0;
+const $ = (s, e = document) => e.querySelector(s), make = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function seg(el, items, on, pick) { el.replaceChildren(...items.map(([k, text]) => { const b = make('button', '', esc(text)); b.setAttribute('aria-pressed', k === on); b.onclick = () => pick(k); return b; })); el.hidden = items.length < 2; el.style.display = items.length < 2 ? 'none' : ''; }
+const place = v => v.page + (v.open ? ' · ' + v.open : '');
+
+function phone(v, side, k) {
+  const t = T[lang], [W, H] = D.sizes[v.size], p = v[side], f = make('figure', side === 'b' ? 'now' : ''), flat = v.size === 'sideways';
+  f.innerHTML = `<figcaption>${t[side === 'a' ? 'before' : 'now']}</figcaption><div class="phone" style="--k:${k}"><div class="screen"><div class="status"><span>9:41</span><i></i></div><div class="view"><div class="roll" tabindex="0" aria-label="${t[side === 'a' ? 'before' : 'now']}: ${esc(place(v))}"><div class="long"></div></div></div><div class="url"><b>localhost</b><span><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg><svg viewBox="0 0 24 24"><path d="M12 14V3m-4 4l4-4 4 4M7 10H5v11h14V10h-2"/></svg><svg viewBox="0 0 24 24"><path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zm0 0v14"/></svg><svg viewBox="0 0 24 24"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></svg></span></div></div></div>`;
+  const box = $('.view', f), long = $('.long', f);
+  box.style.cssText = `width:${W * k}px;height:${H * k}px`;
+  long.style.cssText = `width:${p.w * k}px;height:${p.h * k}px`;
+  const img = make('img'); img.src = D.pics[p.p]; img.style.width = p.w * k + 'px'; img.alt = ''; long.append(img);
+  if (p.b !== null && p.b !== undefined) { const b = make('img'); b.src = D.pics[p.b]; b.style.width = W * k + 'px'; b.alt = ''; box.append(b); }
+  if (p.w > W + 1) { const x = make('div', 'void'); x.style.left = W * k + 'px'; long.append(x); }
+  if (side === 'a') for (const m of v.marks) { const e = ring(m.r, k, m.n, p); if (m.up) $('i', e).style.marginLeft = m.up * 24 + 'px'; long.append(e); };
+  drag($('.roll', f));
+  img.decode().then(() => { try { const c = document.createElement('canvas').getContext('2d', {willReadFrequently: true}); c.canvas.width = c.canvas.height = 1; c.drawImage(img, 4, 2, 1, 1, 0, 0, 1, 1); const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data; if (a > 200) { const s = $('.status', f); s.style.background = `rgb(${r},${g},${b})`; $('.screen', f).style.background = `rgb(${r},${g},${b})`; if (r * .3 + g * .6 + b * .1 < 120) s.style.color = '#fff'; } } catch (e) {} }).catch(() => {});
+  return f;
+}
+function ring(r, k, n, p) { const e = make('div', 'mark' + (n ? '' : ' ok'), n ? `<i>${n}</i>` : ''); e.dataset.n = n || ''; const x = Math.max(0, r[0] - 3), y = Math.max(0, r[1] - 3); e.style.cssText = `left:${x * k}px;top:${y * k}px;width:${Math.min(r[2] + 6, p.w - x) * k}px;height:${Math.min(r[3] + 6, p.h - y) * k}px`; if (r[0] < 10) $('i', e) && ($('i', e).style.left = '4px'); if (r[1] < 10) $('i', e) && ($('i', e).style.top = '4px'); return e; }
+function drag(el) {
+  let at = null;
+  el.onpointerdown = e => { if (e.pointerType !== 'mouse') return; at = [e.clientX, e.clientY, el.scrollLeft, el.scrollTop]; el.setPointerCapture(e.pointerId); el.classList.add('held'); };
+  el.onpointermove = e => { if (at) { el.scrollLeft = at[2] - e.clientX + at[0]; el.scrollTop = at[3] - e.clientY + at[1]; } };
+  el.onpointerup = el.onpointercancel = () => { at = null; el.classList.remove('held'); };
+}
+function draw() {
+  const t = T[lang], v = D.views[view], c = D.fixed.length;
+  document.documentElement.lang = lang; document.title = t.title(c);
+  $('h1').textContent = t.title(c);
+  $('.sum').innerHTML = t.sum(c, D.left.length) + '. '.replace('. ', lang === 'zh' ? '。' : '. ') + (D.desk.some(d => d.changed) ? t.other : t.same);
+  seg($('.lang'), [['en', 'English'], ['zh', '中文']], lang, k => { lang = k; draw(); });
+  const places = [...new Map(D.views.map((x, i) => [place(x), i]))].map(([p]) => [p, p]);
+  seg($('.pages'), places, place(v), p => { card = null; const same = D.views.findIndex(x => place(x) === p && x.size === v.size); view = same >= 0 ? same : D.views.findIndex(x => place(x) === p); draw(); });
+  const sizes = ['small', 'usual', 'large', 'sideways'].filter(s => D.views.some(x => place(x) === place(v) && x.size === s));
+  seg($('.sizes'), sizes.map(s => [s, t[s]]), v.size, s => { card = null; view = D.views.findIndex(x => place(x) === place(v) && x.size === s); draw(); });
+  const pair = $('.pair'), flat = v.size === 'sideways', [W, H] = D.sizes[v.size], room = pair.parentElement.clientWidth, gap = innerWidth < 640 ? 12 : 28;
+  pair.classList.toggle('flat', flat);
+  const k = Math.min(flat ? .82 : .86, flat ? (room - 8) / 866 : (room - gap - 8) / 2 / 412);
+  pair.replaceChildren(phone(v, 'a', k), phone(v, 'b', k));
+  const [a, b] = pair.querySelectorAll('.roll'); let busy = false;
+  a.onscroll = () => { if (!busy) { busy = true; b.scrollTop = a.scrollTop; requestAnimationFrame(() => busy = false); } };
+  b.onscroll = () => { if (!busy) { busy = true; a.scrollTop = b.scrollTop; requestAnimationFrame(() => busy = false); } };
+  $('.note').textContent = t.drag + (lang === 'zh' ? '' : ' ') + t.note;
+  const side = $('.side'); side.replaceChildren();
+  for (const kind of ['left', 'fixed']) {
+    if (!D[kind].length) continue;
+    side.append(make('h2', '', t[kind]));
+    const ul = make('ul', 'list ' + kind);
+    for (const c of D[kind]) {
+      const li = make('li'), at = c.sizes.length === 4 ? t.every : c.sizes.map(s => t[s]).join(lang === 'zh' ? '、' : ', ');
+      const btn = make('button', '', `<i>${kind === 'fixed' ? '✓' : '!'}</i><b>${esc(c[lang])}</b><small>${c.n ? '#' + c.n + ' · ' : ''}${at}${c.gone ? ' · ' + t.gone : ''}${c.mouse ? ' · ' + t.mouse : ''}</small>`);
+      btn.setAttribute('aria-pressed', c === card);
+      btn.onclick = () => { card = c; if (c.view !== null && c.view !== undefined) view = c.view; draw(); show(); };
+      li.append(btn); ul.append(li);
+    }
+    side.append(ul);
+  }
+  const desk = $('.desk'); desk.hidden = !D.desk.length;
+  if (D.desk.length) {
+    const d = D.desk[deskAt];
+    desk.innerHTML = `<h2>${t.desk}</h2><p>${D.desk.some(d => d.changed) ? t.other : t.same}</p><div class="bar"><div class="seg"></div></div><div class="two"><figure><figcaption>${t.before}</figcaption><div class="pic"><img alt="" src="${D.pics[d.a]}"></div></figure><figure class="now"><figcaption>${t.now}</figcaption><div class="pic"><img alt="" src="${D.pics[d.b]}"></div></figure></div>`;
+    seg($('.seg', desk), D.desk.map((d, i) => [i, d.page]), deskAt, i => { deskAt = i; draw(); });
+  }
+  pair.dataset.k = k;
+}
+function show() {
+  if (!card || !card.r) return;
+  const pair = $('.pair'), k = +pair.dataset.k, v = D.views[view], [a, b] = pair.querySelectorAll('.roll'), H = D.sizes[v.size][1];
+  const m = pair.querySelector(`.mark[data-n="${card.n}"]`); if (m) m.classList.add('on');
+  if (card.r2 && !v.open) b.firstElementChild.append(ring(card.r2, k, 0, v.b));
+  const y = Math.max(0, (card.r[1] + card.r[3] / 2 - H / 2) * k), y2 = Math.max(0, ((card.r2 || card.r)[1] + (card.r2 || card.r)[3] / 2 - H / 2) * k), hold = a.onscroll;
+  a.onscroll = b.onscroll = null;
+  const how = calm ? 'instant' : 'smooth';
+  a.scrollTo({top: y, behavior: how}); b.scrollTo({top: y2, behavior: how});
+  if (card.wide) setTimeout(() => { a.scrollTo({left: 9999, behavior: how}); setTimeout(() => a.scrollTo({left: 0, behavior: how}), 1300); }, calm ? 0 : 450);
+  if (innerWidth < 1000) pair.scrollIntoView({behavior: how, block: 'center'});
+}
+draw();
+let last = innerWidth; addEventListener('resize', () => { if (innerWidth !== last) { last = innerWidth; draw(); } });
+if (D.fixed[0] && D.fixed[0].view !== null) { card = D.fixed.find(c => c.wide) || D.fixed[0]; view = card.view ?? 0; draw(); setTimeout(show, 500); }
+</script></body></html>
